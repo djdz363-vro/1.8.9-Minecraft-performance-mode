@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+
+# Forge development workspace
+run/
+eclipse/
+.idea/
+*.iml
+
+# Logs and crash reports
+logs/
+crash-reports/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
