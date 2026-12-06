@@ -1,10 +1,8 @@
 package com.smoothforge.client;
 
 import com.smoothforge.config.SmoothForgeConfig;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
-
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
@@ -17,7 +15,6 @@ public final class EntityCullingHandler {
         }
 
         Minecraft minecraft = Minecraft.getMinecraft();
-
         if (minecraft.theWorld == null || minecraft.thePlayer == null) {
             return;
         }
@@ -27,9 +24,8 @@ public final class EntityCullingHandler {
             return;
         }
 
-        int maxDistance = SmoothForgeConfig.getEffectiveEntityDistance();
+        int maxDistance = PerformanceController.getCurrentEntityDistance();
         double maxDistanceSquared = (double) maxDistance * (double) maxDistance;
-
         double distanceSquared =
             event.entity.getDistanceSqToEntity(minecraft.thePlayer);
 

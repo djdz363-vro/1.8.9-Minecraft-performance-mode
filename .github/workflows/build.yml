@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - dev/smoothforge-0.2.0-beta
   pull_request:
     branches:
       - main
+      - dev/smoothforge-0.2.0-beta
   workflow_dispatch:
 
 permissions:
@@ -43,10 +45,10 @@ jobs:
       - name: Build SmoothForge
         run: ./gradlew --no-daemon build
 
-      - name: Upload SmoothForge JAR
+      - name: Upload SmoothForge beta JAR
         uses: actions/upload-artifact@v7
         with:
-          name: SmoothForge-0.1.0
-          path: build/libs/SmoothForge-0.1.0.jar
+          name: SmoothForge-0.2.0-beta1
+          path: build/libs/SmoothForge-0.2.0-beta1.jar
           if-no-files-found: error
           retention-days: 14

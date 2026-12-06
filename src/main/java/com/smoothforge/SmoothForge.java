@@ -1,9 +1,13 @@
 package com.smoothforge;
 
 import com.smoothforge.client.EntityCullingHandler;
+import com.smoothforge.client.PerformanceController;
+import com.smoothforge.client.SmoothForgeCommand;
 import com.smoothforge.config.SmoothForgeConfig;
 
+import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -21,19 +25,18 @@ public class SmoothForge {
 
     public static final String MOD_ID = "smoothforge";
     public static final String NAME = "SmoothForge";
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "0.2.0-beta1";
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         SmoothForgeConfig.load(event.getSuggestedConfigurationFile());
-
-        event.getModLog().info(
-            "Hello World! SmoothForge " + VERSION + " loaded."
-        );
+        event.getModLog().info("SmoothForge " + VERSION + " configuration loaded.");
     }
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new EntityCullingHandler());
+        FMLCommonHandler.instance().bus().register(new PerformanceController());
+        ClientCommandHandler.instance.registerCommand(new SmoothForgeCommand());
     }
 }
