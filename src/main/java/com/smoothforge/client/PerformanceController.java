@@ -1,19 +1,63 @@
 package com.smoothforge.client;
 
 import com.smoothforge.config.SmoothForgeConfig;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.Render;
+import net.minecraft.client.renderer.entity.RenderEntityItem;
+import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.RenderXPOrb;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.tileentity.TileEntityChest;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 public final class PerformanceController {
 
+    private static final EntityClusterManager CLUSTERS = new EntityClusterManager();
+
     private Object lastWorld;
     private static int activeEntityDistance = -1;
     private int ticksUntilAdjustment;
+    private int ticksUntilClusterRefresh;
     private final AdaptiveDistancePolicy adaptivePolicy = new AdaptiveDistancePolicy();
     private GraphicsSnapshot graphicsSnapshot;
+
+    public static EntityClusterManager getClusters() {
+        return CLUSTERS;
+    }
+
+    /**
+     * Replace only vanilla renderers. If another mod already installed a custom
+     * renderer for either entity type, leave that renderer untouched.
+     */
+    public void installRenderers() {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        RenderManager renderManager = minecraft.getRenderManager();
+
+        Render<?> xpRenderer = renderManager.entityRenderMap.get(EntityXPOrb.class);
+        if (xpRenderer instanceof RenderXPOrb
+            && !(xpRenderer instanceof ClusteredXPOrbRenderer)) {
+            renderManager.entityRenderMap.put(
+                EntityXPOrb.class,
+                new ClusteredXPOrbRenderer(renderManager, CLUSTERS)
+            );
+        }
+
+        Render<?> itemEntityRenderer = renderManager.entityRenderMap.get(EntityItem.class);
+        if (itemEntityRenderer instanceof RenderEntityItem
+            && !(itemEntityRenderer instanceof ClusteredDroppedItemRenderer)) {
+            RenderItem itemRenderer = minecraft.getRenderItem();
+            renderManager.entityRenderMap.put(
+                EntityItem.class,
+                new ClusteredDroppedItemRenderer(renderManager, itemRenderer, CLUSTERS)
+            );
+        }
+    }
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
@@ -22,12 +66,15 @@ public final class PerformanceController {
         }
 
         Minecraft minecraft = Minecraft.getMinecraft();
+
         if (minecraft.theWorld == null || minecraft.thePlayer == null) {
             restoreGraphicsProfile();
             lastWorld = null;
             activeEntityDistance = -1;
             adaptivePolicy.reset(-1);
             ticksUntilAdjustment = 0;
+            ticksUntilClusterRefresh = 0;
+            CLUSTERS.clear();
             return;
         }
 
@@ -37,7 +84,20 @@ public final class PerformanceController {
             activeEntityDistance = SmoothForgeConfig.getBaseEntityDistance();
             adaptivePolicy.reset(activeEntityDistance);
             ticksUntilAdjustment = 0;
+            ticksUntilClusterRefresh = 0;
+            CLUSTERS.clear();
             applyGraphicsProfile(minecraft.gameSettings);
+            installRenderers();
+        }
+
+        if (SmoothForgeConfig.DISABLE_CHEST_LID_ANIMATION) {
+            freezeLoadedChestLids(minecraft);
+        }
+
+        ticksUntilClusterRefresh++;
+        if (ticksUntilClusterRefresh >= 5) {
+            ticksUntilClusterRefresh = 0;
+            CLUSTERS.rebuild(minecraft.theWorld, minecraft.thePlayer);
         }
 
         int baseDistance = SmoothForgeConfig.getBaseEntityDistance();
@@ -65,6 +125,16 @@ public final class PerformanceController {
             SmoothForgeConfig.getMinimumAdaptiveEntityDistance(),
             baseDistance
         );
+    }
+
+    private void freezeLoadedChestLids(Minecraft minecraft) {
+        for (Object tileObject : minecraft.theWorld.loadedTileEntityList) {
+            if (tileObject instanceof TileEntityChest) {
+                TileEntityChest chest = (TileEntityChest)tileObject;
+                chest.prevLidAngle = 0.0F;
+                chest.lidAngle = 0.0F;
+            }
+        }
     }
 
     public static int getCurrentEntityDistance() {
@@ -134,7 +204,6 @@ public final class PerformanceController {
         }
 
         private void restoreIfUnchanged() {
-            // Keep any video option the player manually changed while in the world.
             if (settings.particleSetting == appliedParticles) {
                 settings.particleSetting = originalParticles;
             }

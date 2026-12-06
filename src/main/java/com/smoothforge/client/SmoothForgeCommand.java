@@ -37,10 +37,23 @@ public final class SmoothForgeCommand extends CommandBase {
                 + (SmoothForgeConfig.ENTITY_CULLING_ENABLED ? "ON" : "OFF")
         ));
         sender.addChatMessage(new ChatComponentText(
-            "§7Current entity distance: §f"
+            "§7Entity distance: §f"
                 + PerformanceController.getCurrentEntityDistance() + " blocks"
                 + "  §7Adaptive: §f"
                 + (SmoothForgeConfig.ADAPTIVE_ENTITY_CULLING ? "ON" : "OFF")
+        ));
+
+        EntityClusterManager clusters = PerformanceController.getClusters();
+        sender.addChatMessage(new ChatComponentText(
+            "§7Visual clusters: §f"
+                + clusters.getOrbClusterCount() + " XP groups, "
+                + clusters.getItemClusterCount() + " item piles"
+        ));
+        sender.addChatMessage(new ChatComponentText(
+            "§7Item-frame contents: §f"
+                + (SmoothForgeConfig.ITEM_FRAME_CONTENT_CULLING_ENABLED ? "LOD ON" : "FULL")
+                + "  §7Chest lid animation: §f"
+                + (SmoothForgeConfig.DISABLE_CHEST_LID_ANIMATION ? "OFF" : "ON")
         ));
         sender.addChatMessage(new ChatComponentText(
             "§7Graphics profile: §f" + SmoothForgeConfig.GRAPHICS_PROFILE
