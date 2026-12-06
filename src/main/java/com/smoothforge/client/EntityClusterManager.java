@@ -97,7 +97,7 @@ public final class EntityClusterManager {
                 selected = new OrbCluster(orb);
                 addCellValue(cells, cell, selected);
             } else {
-                selected.add(orb, player);
+                selected.add(orb);
             }
 
             orbClusters.put(orb, selected);
@@ -164,7 +164,7 @@ public final class EntityClusterManager {
                 selected = new ItemCluster(item);
                 addCellValue(cells, cell, selected);
             } else {
-                selected.add(item, player);
+                selected.add(item);
             }
 
             itemClusters.put(item, selected);
@@ -280,24 +280,20 @@ public final class EntityClusterManager {
     }
 
     public static final class OrbCluster {
-        public EntityXPOrb representative;
+        public final EntityXPOrb representative;
         public int memberCount = 1;
 
         private OrbCluster(EntityXPOrb first) {
             representative = first;
         }
 
-        private void add(EntityXPOrb orb, EntityPlayer player) {
+        private void add(EntityXPOrb orb) {
             memberCount++;
-            if (orb.getDistanceSqToEntity(player)
-                < representative.getDistanceSqToEntity(player)) {
-                representative = orb;
-            }
         }
     }
 
     public static final class ItemCluster {
-        public EntityItem representative;
+        public final EntityItem representative;
         public int memberCount = 1;
         public int totalStackSize;
 
@@ -306,13 +302,9 @@ public final class EntityClusterManager {
             totalStackSize = first.getEntityItem().stackSize;
         }
 
-        private void add(EntityItem item, EntityPlayer player) {
+        private void add(EntityItem item) {
             memberCount++;
             totalStackSize = Math.min(4096, totalStackSize + item.getEntityItem().stackSize);
-            if (item.getDistanceSqToEntity(player)
-                < representative.getDistanceSqToEntity(player)) {
-                representative = item;
-            }
         }
     }
 }
