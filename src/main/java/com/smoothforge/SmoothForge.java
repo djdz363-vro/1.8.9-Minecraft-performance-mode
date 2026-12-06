@@ -1,6 +1,7 @@
 package com.smoothforge;
 
 import com.smoothforge.client.EntityCullingHandler;
+import com.smoothforge.client.ItemFrameOptimizationHandler;
 import com.smoothforge.client.PerformanceController;
 import com.smoothforge.client.SmoothForgeCommand;
 import com.smoothforge.config.SmoothForgeConfig;
@@ -24,7 +25,7 @@ public class SmoothForge {
 
     public static final String MOD_ID = "smoothforge";
     public static final String NAME = "SmoothForge";
-    public static final String VERSION = "0.2.0-beta1";
+    public static final String VERSION = "0.3.0-beta1";
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -34,8 +35,13 @@ public class SmoothForge {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        PerformanceController controller = new PerformanceController();
+        controller.installRenderers();
+
         MinecraftForge.EVENT_BUS.register(new EntityCullingHandler());
-        MinecraftForge.EVENT_BUS.register(new PerformanceController());
+        MinecraftForge.EVENT_BUS.register(controller);
+        MinecraftForge.EVENT_BUS.register(new ItemFrameOptimizationHandler());
+
         ClientCommandHandler.instance.registerCommand(new SmoothForgeCommand());
     }
 }

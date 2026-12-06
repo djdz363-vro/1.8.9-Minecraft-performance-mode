@@ -3,7 +3,7 @@
     "modid": "smoothforge",
     "name": "SmoothForge",
     "description": "A configurable client-side performance mod for Minecraft 1.8.9.",
-    "version": "0.2.0-beta1",
+    "version": "0.3.0-beta1",
     "mcversion": "1.8.9",
     "url": "",
     "updateUrl": "",
