@@ -1,47 +1,55 @@
-# SmoothForge 0.2.0-beta1
+# SmoothForge 0.3.0-beta1
 
-A configurable, client-side performance mod for **Minecraft 1.8.9 + Forge 11.15.1.2318**.
+A client-side performance mod for **Minecraft 1.8.9 + Forge 11.15.1.2318**, intended for desktop Forge and Android through PojavLauncher.
 
-The same Java-only JAR is intended for desktop Forge and Android through PojavLauncher. The project does not use native libraries, JNI, Java agents, Mixin, or bytecode transformers.
+The mod uses Java/Forge rendering hooks and vanilla client settings. It does not use native libraries, JNI, Java agents, Mixin, or bytecode transformers.
 
-> **Release status:** beta source. GitHub Actions compiles the code and runs the automated policy tests. PojavLauncher compatibility still requires a device run of this beta.
+> **Release status:** beta source. A successful cloud build and automated tests do not prove runtime compatibility with every modpack, renderer, or Android device. This version requires a PojavLauncher smoke test.
 
 ## Features
 
-### Living-entity render culling
-- Cancels rendering of non-player living entities outside the selected distance.
-- Never culls player entities.
-- Leaves entity ticking, AI, collisions, and server simulation untouched.
-- Default maximum distance: 48 blocks; optional fixed low-end distance: 32 blocks.
-- Configurable distance: 8–256 blocks.
+### Existing 0.2.0 features
+- Living-entity render-distance culling; player entities are never culled.
+- Adaptive entity distance with small reductions and slower recovery.
+- Reversible `UNCHANGED`, `BALANCED`, and `LOW_END` graphics profiles.
+- Client-only `/smoothforge status` command.
 
-This is a render-only optimization. It can help in scenes containing many distant mobs, but it does not unload entities or reduce server TPS.
+### 0.3.0 visual entity clustering
 
-### Adaptive entity distance
-Adaptive mode checks client FPS at a configurable interval:
-- Below the target threshold, distance is reduced by four blocks.
-- Above target by at least eight FPS, distance recovers by two blocks after two consecutive good samples.
-- It never exceeds the configured base distance or drops below the configured minimum.
-- Hysteresis and slower recovery reduce rapid distance oscillation.
+Nearby entities are grouped for rendering only. The original entities remain loaded and separate.
 
-Default target: 30 FPS. Minimum distance: 16 blocks. Check interval: 60 client ticks (approximately three seconds).
+**Experience orbs**
+- Nearby orbs are represented by one larger visual orb.
+- The representative is selected from the nearest orb in each cluster.
+- Non-representative orb render calls are skipped.
+- Orb collection, values, movement, and server updates are not modified.
+- A separate render-distance setting can hide distant orb visuals on this client.
 
-Adaptive culling is not a universal FPS booster. It only reduces rendering work associated with distant non-player living entities.
+This reduces individual orb drawing work. It does **not** make the server award XP sooner or increase the server's pickup rate.
 
-### Reversible graphics profiles
-The profile is applied when a world is entered. Previous values are restored when leaving that world, unless the player changed an individual setting in the meantime.
+**Dropped items**
+- Nearby dropped stacks are grouped only when item, damage value, and NBT tags match.
+- One representative item is rendered as a larger stack visual.
+- The displayed stack visual is capped at the vanilla 64-item rendering threshold.
+- Individual dropped item entities, counts, pickup behavior, and server merging remain unchanged.
+- Distant dropped-item visuals can be hidden client-side.
 
-- `UNCHANGED`: do not modify vanilla video settings.
-- `BALANCED`: use at least Decreased particles and disable entity shadows.
-- `LOW_END`: use Minimal particles, disable entity shadows, switch to Fast graphics, disable ambient occlusion, and disable clouds.
+The visual group is not a real merged inventory stack. Other players and the server continue to see the actual entities.
 
-The default is `BALANCED`. These are ordinary Minecraft client settings, not a custom particle engine or server-side change.
+### Item-frame contents
+- Distant item-frame contents can be hidden to reduce item-model rendering.
+- The item frame itself remains visible.
+- Near item-frame contents render normally.
+- This is a distance-based visual detail reduction, not a merge of item frames.
 
-### Client status command
-Run `/smoothforge` or `/smoothforge status` in chat to display FPS, entity culling state, entity render distance, adaptive mode, graphics profile, and target FPS. It is client-side and is not sent to multiplayer servers.
+### Chest lid animation
+- Chest lids are kept visually closed on the client.
+- Chests remain usable; inventory contents and interaction are unchanged.
+- This does not make a chest open through a solid block above it. That restriction is controlled by block interaction logic on the server. A client-only mod cannot override the rules of a remote server.
 
 ## Configuration
-After first launch, edit `config/smoothforge.cfg`. Close Minecraft before editing and restart the game to load changes.
+
+After first launch, edit `config/smoothforge.cfg` with Minecraft closed, then restart.
 
 ```properties
 general {
@@ -60,34 +68,70 @@ adaptive {
 graphics {
     S:graphicsProfile=BALANCED
 }
+
+entities {
+    B:enableXPOrbClustering=true
+    I:xpOrbClusterRadius=2
+    I:xpOrbRenderDistance=48
+    B:enableDroppedItemClustering=true
+    I:droppedItemClusterRadius=2
+    I:droppedItemRenderDistance=48
+}
+
+tileEntities {
+    B:enableItemFrameContentCulling=true
+    I:itemFrameContentRenderDistance=32
+    B:disableChestLidAnimation=true
+}
 ```
 
-Supported graphics profile values are `UNCHANGED`, `BALANCED`, and `LOW_END`. An unknown value falls back to `BALANCED`.
+All render-distance values are local client settings. Setting a distance to a small value hides visuals beyond that distance but does not unload or remove entities.
 
-## Multiplayer behavior
-SmoothForge is client-side only. It can be installed on the player's client when joining a Forge 1.8.9 server; the server does not need SmoothForge.
+## Multiplayer behavior and limitations
 
-The mod only changes what this client renders and selected local video settings. It does not hide entities from other players, change hitboxes, change entity logic, or improve server performance.
+SmoothForge is client-side only. It can be used on a client's Forge 1.8.9 installation when joining a multiplayer server, without installing it on the server.
+
+It does not:
+- Merge XP or dropped item entities on the server.
+- Change XP pickup delays, player cooldowns, or server-side XP awards.
+- Change entity movement, AI, collisions, item pickup, or inventory state.
+- Allow chests to open through blocks above them on a remote server.
+- Reduce server TPS or server memory usage.
+
+The renderer substitutions are installed only when the existing renderer is vanilla `RenderXPOrb` or `RenderEntityItem`. If another mod already supplies a custom renderer for either entity type, SmoothForge leaves that renderer untouched to reduce compatibility conflicts.
 
 ## Requirements and installation
+
 - Minecraft 1.8.9
 - Forge 1.8.9-11.15.1.2318
 - Java 8 runtime
-- PojavLauncher users: select a Java 8 runtime for this legacy Minecraft version
+- For PojavLauncher, use a Java 8 runtime for this legacy Minecraft version
 
-Install by launching the Forge profile once, closing Minecraft, copying `SmoothForge-0.2.0-beta1.jar` into that profile's `mods` folder, and launching Forge again. Confirm it appears in the Mods list. In PojavLauncher, use its active game directory rather than assuming a fixed Android path.
-
-Use `/smoothforge status` in a world to inspect the active settings.
+Install the JAR in the active Forge profile's `mods` folder. The same Java-only JAR is intended for desktop and PojavLauncher. On PojavLauncher, use the active game directory configured by the launcher.
 
 ## Build and automated checks
-The project uses the Gradle wrapper and ForgeGradle 2.1 with JDK 8. GitHub Actions runs the Gradle `build` task, including unit tests for adaptive distance behavior, then packages `build/libs/SmoothForge-0.2.0-beta1.jar`.
+
+The project uses ForgeGradle 2.1, the Gradle wrapper, and JDK 8. GitHub Actions runs `setupDecompWorkspace` and `build`, including unit tests for spatial clustering math and visual aggregation limits.
+
+Output: `build/libs/SmoothForge-0.3.0-beta1.jar`.
 
 ## Known limitations
-- No guaranteed FPS increase. Results depend on the scene and bottleneck.
-- Entity culling does not reduce entity updates, AI, collisions, or network traffic.
-- The graphics profile only changes local Minecraft video settings while a world is active.
-- No particle interception, tile-entity culling, chunk scheduler, or ASM patch is included. Those need separate compatibility and correctness work.
-- A successful cloud build and unit tests prove compilation and policy logic, not runtime stability on every Forge modpack, renderer, or Android device.
 
-## Release checks
-A beta is not considered device-verified until it has been launched on Forge 1.8.9 and PojavLauncher. Keep the first device launch with SmoothForge and Forge only, then add other client mods after confirming the baseline launch works.
+- No guaranteed FPS increase. The result depends on entity count, scene, renderer, and hardware.
+- The cluster manager rebuilds small local groups every five client ticks; entity updates and collision work remain vanilla.
+- XP attraction and actual pickup speed are server-authoritative and are not changed.
+- Dropped item visual clusters do not change stack merging rules.
+- Item-frame culling hides only the frame's displayed item at the configured distance.
+- Chest lid animation is disabled visually; chest TESR draw calls remain.
+- Opening a chest with a block above it requires a server-side implementation and is intentionally not changed by this client-only build.
+- A successful cloud build and unit tests are not a substitute for launching the beta on PojavLauncher.
+
+## Release checklist
+
+1. Confirm the mod appears in the Forge Mods list.
+2. Test a dense XP-orb pile and confirm all XP is still collectible.
+3. Test several nearby identical dropped stacks and confirm item pickup and counts are unchanged.
+4. Test different NBT-tagged items together and confirm they are not visually grouped.
+5. Test item frames nearby and at a distance.
+6. Open and close single and double chests and confirm inventories work with the lid animation disabled.
+7. Test with the usual client modpack only after the Forge + SmoothForge baseline launch is stable.
