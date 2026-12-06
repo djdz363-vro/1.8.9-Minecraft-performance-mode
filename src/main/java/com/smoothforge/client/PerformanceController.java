@@ -32,16 +32,19 @@ public final class PerformanceController {
     }
 
     /**
-     * Replace only vanilla renderers. If another mod already installed a custom
-     * renderer for either entity type, leave that renderer untouched.
+     * Replace only exact vanilla renderer classes. Subclasses supplied by other
+     * mods are left intact to reduce renderer compatibility conflicts.
      */
     public void installRenderers() {
         Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft == null || minecraft.getRenderManager() == null) {
+            return;
+        }
+
         RenderManager renderManager = minecraft.getRenderManager();
 
         Render<?> xpRenderer = renderManager.entityRenderMap.get(EntityXPOrb.class);
-        if (xpRenderer instanceof RenderXPOrb
-            && !(xpRenderer instanceof ClusteredXPOrbRenderer)) {
+        if (xpRenderer != null && xpRenderer.getClass() == RenderXPOrb.class) {
             renderManager.entityRenderMap.put(
                 EntityXPOrb.class,
                 new ClusteredXPOrbRenderer(renderManager, CLUSTERS)
@@ -49,13 +52,15 @@ public final class PerformanceController {
         }
 
         Render<?> itemEntityRenderer = renderManager.entityRenderMap.get(EntityItem.class);
-        if (itemEntityRenderer instanceof RenderEntityItem
-            && !(itemEntityRenderer instanceof ClusteredDroppedItemRenderer)) {
+        if (itemEntityRenderer != null
+            && itemEntityRenderer.getClass() == RenderEntityItem.class) {
             RenderItem itemRenderer = minecraft.getRenderItem();
-            renderManager.entityRenderMap.put(
-                EntityItem.class,
-                new ClusteredDroppedItemRenderer(renderManager, itemRenderer, CLUSTERS)
-            );
+            if (itemRenderer != null) {
+                renderManager.entityRenderMap.put(
+                    EntityItem.class,
+                    new ClusteredDroppedItemRenderer(renderManager, itemRenderer, CLUSTERS)
+                );
+            }
         }
     }
 
@@ -131,8 +136,10 @@ public final class PerformanceController {
         for (Object tileObject : minecraft.theWorld.loadedTileEntityList) {
             if (tileObject instanceof TileEntityChest) {
                 TileEntityChest chest = (TileEntityChest)tileObject;
-                chest.prevLidAngle = 0.0F;
-                chest.lidAngle = 0.0F;
+                if (chest.lidAngle != 0.0F || chest.prevLidAngle != 0.0F) {
+                    chest.prevLidAngle = 0.0F;
+                    chest.lidAngle = 0.0F;
+                }
             }
         }
     }

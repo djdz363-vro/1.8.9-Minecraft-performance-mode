@@ -35,8 +35,9 @@ public class SmoothForge {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        // Renderers are installed by the client tick controller after a world
+        // is active, when Minecraft's RenderManager is guaranteed to exist.
         PerformanceController controller = new PerformanceController();
-        controller.installRenderers();
 
         MinecraftForge.EVENT_BUS.register(new EntityCullingHandler());
         MinecraftForge.EVENT_BUS.register(controller);
