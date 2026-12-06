@@ -12,7 +12,7 @@ public final class PerformanceController {
     private Object lastWorld;
     private static int activeEntityDistance = -1;
     private int ticksUntilAdjustment;
-    private int recoverySamples;
+    private final AdaptiveDistancePolicy adaptivePolicy = new AdaptiveDistancePolicy();
     private GraphicsSnapshot graphicsSnapshot;
 
     @SubscribeEvent
@@ -26,8 +26,8 @@ public final class PerformanceController {
             restoreGraphicsProfile();
             lastWorld = null;
             activeEntityDistance = -1;
+            adaptivePolicy.reset(-1);
             ticksUntilAdjustment = 0;
-            recoverySamples = 0;
             return;
         }
 
@@ -35,8 +35,8 @@ public final class PerformanceController {
             restoreGraphicsProfile();
             lastWorld = minecraft.theWorld;
             activeEntityDistance = SmoothForgeConfig.getBaseEntityDistance();
+            adaptivePolicy.reset(activeEntityDistance);
             ticksUntilAdjustment = 0;
-            recoverySamples = 0;
             applyGraphicsProfile(minecraft.gameSettings);
         }
 
@@ -44,11 +44,13 @@ public final class PerformanceController {
         if (!SmoothForgeConfig.ENTITY_CULLING_ENABLED
             || !SmoothForgeConfig.ADAPTIVE_ENTITY_CULLING) {
             activeEntityDistance = baseDistance;
+            adaptivePolicy.reset(baseDistance);
             return;
         }
 
         if (activeEntityDistance < 0) {
             activeEntityDistance = baseDistance;
+            adaptivePolicy.reset(baseDistance);
         }
 
         ticksUntilAdjustment++;
@@ -57,29 +59,12 @@ public final class PerformanceController {
         }
         ticksUntilAdjustment = 0;
 
-        int fps = Minecraft.getDebugFPS();
-        int target = SmoothForgeConfig.TARGET_FPS;
-
-        // Reduce in small steps below target to avoid sudden visibility changes.
-        if (fps > 0 && fps < target - 3) {
-            activeEntityDistance = Math.max(
-                SmoothForgeConfig.getMinimumAdaptiveEntityDistance(),
-                activeEntityDistance - 4
-            );
-            recoverySamples = 0;
-            return;
-        }
-
-        // Recover more slowly than we reduce, limiting distance oscillation.
-        if (fps >= target + 8) {
-            recoverySamples++;
-            if (recoverySamples >= 2) {
-                activeEntityDistance = Math.min(baseDistance, activeEntityDistance + 2);
-                recoverySamples = 0;
-            }
-        } else {
-            recoverySamples = 0;
-        }
+        activeEntityDistance = adaptivePolicy.update(
+            Minecraft.getDebugFPS(),
+            SmoothForgeConfig.TARGET_FPS,
+            SmoothForgeConfig.getMinimumAdaptiveEntityDistance(),
+            baseDistance
+        );
     }
 
     public static int getCurrentEntityDistance() {

@@ -7,7 +7,6 @@ import com.smoothforge.config.SmoothForgeConfig;
 
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -36,7 +35,7 @@ public class SmoothForge {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new EntityCullingHandler());
-        FMLCommonHandler.instance().bus().register(new PerformanceController());
+        MinecraftForge.EVENT_BUS.register(new PerformanceController());
         ClientCommandHandler.instance.registerCommand(new SmoothForgeCommand());
     }
 }
